@@ -1,0 +1,128 @@
+/* Chrome for exported offline HTML reports and print-friendly rules. */
+
+.export-banner {
+  border-bottom: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.export-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 16px 24px;
+}
+
+.export-brand {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.export-meta {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.export-main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 22px 24px 36px;
+}
+
+.export-banner + .export-main .report {
+  margin-top: 0;
+}
+
+.export-banner + .export-main .report-nav {
+  position: static;
+  background: #ffffff;
+  backdrop-filter: none;
+}
+
+.export-footnote {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 24px 32px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.report-identity-note {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+@media (max-width: 640px) {
+  .export-banner-inner,
+  .export-main {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .export-footnote {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    font-size: 12px;
+  }
+
+  .app-header,
+  .scan-panel,
+  .scan-status,
+  .scan-error,
+  .app-footer,
+  .export-banner .export-meta,
+  .report-nav,
+  [data-export-remove],
+  .lightbox {
+    display: none !important;
+  }
+
+  .app-main,
+  .export-main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .report {
+    margin-top: 0;
+  }
+
+  .report-section,
+  .mock-card,
+  .issue-card,
+  .score-card {
+    break-inside: avoid;
+  }
+
+  .report-section {
+    box-shadow: none;
+    border-color: #cbd5e1;
+  }
+
+  .browser-grid,
+  .pwa-grid,
+  .social-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  details {
+    display: block;
+  }
+
+  .prov-panel:not([open]) > .prov-content,
+  .check-item:not([open]) > .check-body {
+    display: none;
+  }
+}

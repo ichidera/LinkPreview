@@ -1,0 +1,78 @@
+# Contributing to LinkPreview
+
+Thanks for taking the time to improve LinkPreview. Bug reports, fixture ideas, documentation fixes and focused pull requests are all welcome.
+
+## Getting set up
+
+1. Install Node.js 22 or newer and npm.
+2. Run `npm install`.
+3. Install Playwright's Chromium build with `npx playwright install chromium`.
+4. Run `npm run build`, then `npm start` and open <http://127.0.0.1:4173/>.
+
+For day-to-day work, `npm run dev` rebuilds the server, web UI and starts the local server in one step.
+
+## Project invariants
+
+These rules describe how the tool is meant to behave. Please keep them intact when changing code.
+
+- **Local only.** The tool must never call external APIs, online validators, CDNs, remote fonts, analytics or telemetry, and must not load anything from the network in its own UI. Third-party packages need a clear reason; check whether the language or an existing dependency already covers the need. Do not use RealFaviconGenerator or its packages.
+- **Scanned pages are untrusted.** Values extracted from a scanned page must never be injected as HTML. Build UI with the helpers in `src/web/dom.ts` (`h()` sets text via `textContent`) and keep it that way — no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` for scanned content. The exported report must stay script-free, self-contained and blocked from networking by its CSP meta tag.
+- **Network policy stays opt-in.** During a scan, requests outside the target origin are blocked and listed by default; the per-scan toggle is the only way to allow third parties. `.onion` targets must always go through the configured Tor SOCKS proxy, and no request may be sent when Tor is unreachable.
+- **Scoring is transparent.** Each score is 100 minus severity-weighted deductions for its own category. Never imply scores predict search rankings, and keep the manual checklist for things a local scan cannot verify.
+- **No magic numbers.** Put limits, thresholds and timings in named constants (`src/core/constants.ts` or a module-level constant with a clear name).
+- **Small, focused files.** One clear responsibility per file and folder. Shared helpers live in `tests/helpers/` for tests and `scripts/lib/` for scripts; entry-point scripts live in `scripts/`.
+- **No dead code.** Remove unused code, or mark an intentional stub with `TODO` and enough context to act on it.
+- **Keep the repo clean.** Build output (`dist/`), dependencies, caches, logs, test downloads and scratch files are gitignored. Never commit `.env` files, secrets, real scan exports, personal data or machine-specific paths. Update `.gitignore` before adding a new kind of local artifact.
+
+## Where things live
+
+| Area | Location |
+| --- | --- |
+| URL handling, Tor, network policy, fetch limits | `src/core/` |
+| Individual checks and issue rules | `src/core/checks/` |
+| Page, manifest and accessibility data extraction | `src/core/extract/` |
+| Preview value construction and image resolution | `src/core/previews/` |
+| Local server and API | `src/server/app.ts` |
+| Web UI sections, previews and export | `src/web/` (renderers under `src/web/render/`) |
+| Shared types | `src/shared/types.ts` |
+| Unit, scan and server tests | `tests/core/`, `tests/server/` |
+| Browser end-to-end tests | `tests/e2e/` |
+| Local fixture websites and test helpers | `tests/helpers/`, `tests/fixtures/` |
+
+## Testing
+
+Run these before opening a pull request:
+
+```sh
+npm run build
+npm run smoke
+npm test
+npm run test:e2e
+```
+
+- `npm test` runs unit tests plus real headless-Chromium scans of local fixture sites and server tests. `npm run test:e2e` drives the built UI in Chromium, including the offline export opened in an offline browser context.
+- Tests must run serially (`--test-concurrency=1`); the scripts already enforce this so multiple Chromium instances do not compete for memory or CPU. Do not add parallel test runners around them.
+- Fixture sites are bound to `127.0.0.1` on ephemeral ports and must not contact the internet. Add or extend scenarios in `tests/helpers/fixture.ts` instead of pointing tests at real websites.
+- Keep test downloads and screenshots under `test-results/` (gitignored). Never write outside the project directory.
+- When you change a check, update the matching assertions in `tests/core/` (or add new ones) and, if the UI changes, the selectors and flows in `tests/e2e/`.
+
+## Adding or changing a check
+
+1. Implement the rule in the relevant module under `src/core/checks/`.
+2. Use the shared issue and check builders so severity, category, explanation and fix text stay consistent.
+3. Make sure private or performance-only findings are marked unscored when they should not affect the four headline scores.
+4. Add fixture coverage and tests showing both the passing and failing case.
+5. If new preview fields appear, render their provenance (source tag, fallback state and attempts) and add a hostile-text test case where user-controlled text is shown.
+
+## Pull requests
+
+- Keep each pull request focused on one change and explain the behaviour before and after.
+- Describe how you tested it and which commands you ran.
+- Update `README.md` or `CONTRIBUTING.md` when user-visible behaviour, configuration or scripts change.
+- Fill in the pull request template, including the local-only and untrusted-content checklist.
+- By contributing, you agree that your contributions are licensed under the project's [MIT License](LICENSE).
+
+## Reporting bugs and security issues
+
+- Use the bug report template for reproducible problems; include the URL kind (local fixture, public page or `.onion`), what you expected, what happened and the commands you ran. Do not paste private URLs or exported reports that contain personal data.
+- Report security problems that could expose a local user or bypass the network policy privately through the repository's security advisory feature rather than a public issue.

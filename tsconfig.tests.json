@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "dist/test-build",
+    "sourceMap": false
+  },
+  "include": ["src/server/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts", "tests/**/*.ts"]
+}

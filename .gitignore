@@ -1,0 +1,28 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# Local state, logs and scratch files
+*.log
+logs/
+tmp/
+.scratch/
+.env
+.env.*
+!.env.example
+*.local
+*.tsbuildinfo
+
+# OpenCode and agent configuration (never publish)
+.opencode/
+AGENTS.md
+opencode.json
+opencode.jsonc
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

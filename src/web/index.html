@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <title>LinkPreview — Local link preview &amp; page inspector</title>
+  <link rel="stylesheet" href="/styles/base.css">
+  <link rel="stylesheet" href="/styles/layout.css">
+  <link rel="stylesheet" href="/styles/components.css">
+  <link rel="stylesheet" href="/styles/previews.css">
+  <link rel="stylesheet" href="/styles/print.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand" href="/" aria-label="LinkPreview home">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-mark-dot"></span></span>
+        <span class="brand-text">
+          <span class="brand-name">LinkPreview</span>
+          <span class="brand-tag">Local link preview &amp; page inspector</span>
+        </span>
+      </a>
+      <span class="privacy-pill"><span class="privacy-dot" aria-hidden="true"></span>Local only · no telemetry</span>
+    </div>
+  </header>
+
+  <main id="main" class="app-main" tabindex="-1">
+    <section class="scan-panel" aria-labelledby="scan-heading">
+      <div class="scan-intro">
+        <h1 id="scan-heading">See how any link looks before you share it.</h1>
+        <p>Paste a public domain, a local address such as <code>localhost:3000</code> or <code>192.168.1.20</code>, or a <code>.onion</code> address. LinkPreview opens the page in a bundled headless browser on this machine and builds every preview, check and score locally.</p>
+      </div>
+      <form id="scan-form" class="scan-form" novalidate>
+        <div class="field field-url">
+          <label for="url-input">Page URL or local address</label>
+          <input id="url-input" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="example.com or 127.0.0.1:8080" aria-describedby="url-hint">
+        </div>
+        <div class="field field-toggle">
+          <label class="switch" for="allow-third-party">
+            <input id="allow-third-party" name="allowThirdParty" type="checkbox" aria-describedby="third-party-hint">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-text">
+              <span class="switch-title">Allow third-party requests for this scan</span>
+              <span class="switch-hint" id="third-party-hint">Off by default: only the page’s own origin is requested, and everything else is blocked and listed. When on, the page may load third-party assets (for .onion targets every request still goes through Tor).</span>
+            </span>
+          </label>
+        </div>
+        <div class="scan-actions">
+          <button id="scan-button" class="btn btn-primary btn-lg" type="submit">Scan page</button>
+          <p id="url-hint" class="hint">Without a scheme, <code>https://</code> is tried first and <code>http://</code> is used as a fallback. <span id="scan-limits"></span></p>
+        </div>
+      </form>
+      <div class="scan-meta">
+        <p id="tor-status" class="tor-status is-unknown"><span class="status-dot" aria-hidden="true"></span><span id="tor-status-text">Checking the local Tor SOCKS proxy…</span></p>
+      </div>
+    </section>
+
+    <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
+    <div id="scan-error" class="scan-error notice notice-bad" role="alert" hidden></div>
+    <div id="report-root"></div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <p>LinkPreview runs entirely on this machine. External APIs, CDNs, remote fonts, analytics and telemetry are not used.</p>
+      <p>Previews and scores are local heuristics for guidance, not live platform results or a prediction of search rankings.</p>
+    </div>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-caption">
+    <form method="dialog" class="lightbox-bar">
+      <span id="lightbox-caption" class="lightbox-caption"></span>
+      <button class="btn btn-ghost btn-sm" type="submit">Close</button>
+    </form>
+    <img id="lightbox-image" class="lightbox-image" alt="">
+  </dialog>
+
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

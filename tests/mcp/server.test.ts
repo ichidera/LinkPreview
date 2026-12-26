@@ -88,7 +88,9 @@ test('package metadata keeps the reported version and exposes the built CLI and 
   assert.equal(pkg.bin.linkpreview, 'dist/server/server/cli.js');
   assert.equal(pkg.bin['linkpreview-mcp'], 'dist/server/mcp/index.js');
   for (const binPath of Object.values(pkg.bin)) assert.ok(existsSync(resolve(binPath)), `${binPath} is built`);
-  assert.ok(pkg.files.includes('dist/'), 'the npm package ships the built dist folder');
+  assert.ok(pkg.files.includes('dist/server/'), 'the npm package ships the built server and MCP files');
+  assert.ok(pkg.files.includes('dist/web/'), 'the npm package ships the built web UI');
+  assert.ok(!pkg.files.includes('dist/'), 'test and Pages builds stay out of the npm package');
 });
 
 test('lists scan_page, capture_screenshot and export_report with schemas and annotations', async () => {

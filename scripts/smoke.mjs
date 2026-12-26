@@ -1,6 +1,6 @@
-// Post-build smoke check: compiles the app, boots the built server on an ephemeral 127.0.0.1 port
-// and verifies the static UI, the session API and error envelopes respond as expected.
-// It does not launch Chromium or contact any external host.
+// Post-build smoke check: compiles the app, verifies the static Pages site exists, boots the
+// built server on an ephemeral 127.0.0.1 port and checks the static UI, session API and error
+// envelopes. It does not launch Chromium or contact any external host.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,6 +9,7 @@ import { projectRoot, runBuild } from './lib/run.mjs';
 const SERVER_ENTRY = join(projectRoot, 'dist', 'server', 'server', 'index.js');
 const SERVER_APP = join(projectRoot, 'dist', 'server', 'server', 'app.js');
 const WEB_ROOT = join(projectRoot, 'dist', 'web', 'web');
+const SITE_ROOT = join(projectRoot, 'dist', 'pages');
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -18,6 +19,9 @@ if (runBuild() !== 0) process.exit(1);
 check(existsSync(SERVER_ENTRY), `Missing server entry: ${SERVER_ENTRY}`);
 check(existsSync(SERVER_APP), `Missing server app module: ${SERVER_APP}`);
 check(existsSync(join(WEB_ROOT, 'index.html')), `Missing built web UI in ${WEB_ROOT}`);
+check(existsSync(join(SITE_ROOT, 'index.html')), `Missing built Pages site in ${SITE_ROOT}`);
+check(existsSync(join(SITE_ROOT, 'assets', 'site', 'main.js')), 'Missing built Pages site script');
+check(existsSync(join(SITE_ROOT, 'assets', 'site', 'styles', 'site.css')), 'Missing built Pages site styles');
 
 const { createLinkPreviewServer } = await import(pathToFileURL(SERVER_APP).href);
 const app = createLinkPreviewServer({ webRoot: WEB_ROOT });

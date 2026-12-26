@@ -4,7 +4,7 @@ LinkPreview is a local-only link preview and page inspector. Paste a URL and it 
 
 Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry. The same engine also runs on demand as an MCP server (`linkpreview mcp`) for any web project you are building with a coding agent.
 
-Repository: <https://github.com/ichidera/LinkPreview> · Maintained by [ichidera](https://github.com/ichidera)
+Website: <https://ichidera.github.io/LinkPreview/> · Repository: <https://github.com/ichidera/LinkPreview> · Maintained by [ichidera](https://github.com/ichidera)
 
 ## Requirements
 
@@ -60,6 +60,15 @@ Every preview value lists which tag supplied it, which fallback won, whether a g
 ### Offline HTML export
 
 **Export offline HTML** downloads one self-contained report file: inline CSS, `data:` images only, no scripts, no external references, interactive controls stripped and checklist ticks frozen. A strict CSP meta tag in the exported file blocks any network access or script execution.
+
+## Website and browser playground (GitHub Pages)
+
+<https://ichidera.github.io/LinkPreview/> is a static site built from `src/site/` and deployed by `.github/workflows/pages.yml` on pushes to `main`. Everything on it runs in the browser:
+
+- a landing page explaining the local tool and its on-demand MCP server;
+- an interactive metadata playground that renders the same browser, icons/PWA, search and social preview components from the values you type and the images you pick. Uploaded images stay in the tab as in-memory `data:` URLs, the URL field is never fetched, and the page's CSP sets `connect-src 'none'` so it cannot make network requests.
+
+GitHub Pages cannot run Node or headless Chromium, so the real scanner, screenshots, checks and scores always run locally on your own machine. The playground says so too.
 
 ## Use as an MCP server (on demand)
 
@@ -146,14 +155,14 @@ Every tool accepts local dev servers (`http://localhost:3000`), LAN IPs, public 
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Compiles the server, MCP server and web UI into `dist/`. |
+| `npm run build` | Compiles the server, MCP server and web UI into `dist/`, and the static GitHub Pages site into `dist/pages/`. |
 | `npm start` | Runs the built local web UI server (`dist/server/server/index.js`). `linkpreview` (built CLI) does the same and adds `linkpreview mcp`, `--help` and `--version`. |
 | `npm run dev` | Builds, then starts the local web UI server. |
-| `npm test` | Builds with tests and runs unit, scan, server, CLI and MCP test files serially with `--test-concurrency=1`. Launches headless Chromium for the scan and MCP export tests (about 35 seconds). |
-| `npm run test:e2e` | Builds and runs the Playwright browser tests of the UI, interactions and offline export (about 20 seconds). |
+| `npm test` | Builds with tests and runs unit, scan, server, CLI, MCP and site test files serially with `--test-concurrency=1`. Launches headless Chromium for the scan, MCP export and site build tests (about 40 seconds). |
+| `npm run test:e2e` | Builds and runs the Playwright browser tests of the UI, interactions, offline export and GitHub Pages playground (about 25 seconds). |
 | `npm run smoke` | Builds, boots the built server on an ephemeral port and checks the UI, session API and error responses without launching Chromium. |
 
-Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`).
+Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/server/`, `dist/web/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`), so the Pages site and test builds are not packed.
 
 ## Project layout
 
@@ -165,15 +174,16 @@ src/core/previews/  Preview value construction and image resolution
 src/mcp/       MCP stdio server: tool definitions, compact scan summary, Markdown formatter and offline export renderer
 src/server/    Local HTTP server (app.ts) and CLI entry point (cli.ts, index.ts)
 src/shared/    Types and version constant shared by server, CLI, MCP server and web UI
+src/site/      Static GitHub Pages landing page plus its client-side preview playground (main.ts, playground.ts, styles)
 src/web/       Browser UI: DOM rendering, previews, findings, technical details and export
 src/web/render/     Section renderers grouped into previews, findings and shared parts
 src/web/styles/     Stylesheets, including print rules for the exported report
 scripts/       Build, test, E2E and smoke entry points (scripts/lib holds shared helpers)
-tests/         Unit, server, real-scan and E2E tests, plus local fixture sites and helpers
-.github/       Issue templates, pull request template and CI workflow
+tests/         Unit, server, real-scan, site and E2E tests, plus local fixture sites and helpers
+.github/       Issue templates, pull request template, CI workflow and GitHub Pages deployment workflow
 ```
 
-Build output (`dist/`), dependencies (`node_modules/`), test downloads (`test-results/`) and local scratch files are gitignored and never part of the tracked project.
+Build output (`dist/`, including the Pages site in `dist/pages/`), dependencies (`node_modules/`), test downloads (`test-results/`) and local scratch files are gitignored and never part of the tracked project.
 
 ## Contributing
 

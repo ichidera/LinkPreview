@@ -2,7 +2,7 @@
   "name": "linkpreview",
   "version": "0.1.0",
   "private": true,
-  "description": "Local-only link preview, metadata, PWA and accessibility inspector.",
+  "description": "Local-only link preview, metadata, PWA and accessibility inspector, plus an on-demand MCP server.",
   "author": "ichidera",
   "type": "module",
   "bin": {
@@ -10,10 +10,11 @@
     "linkpreview-mcp": "dist/server/mcp/index.js"
   },
   "files": [
-    "dist/"
+    "dist/server/",
+    "dist/web/"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/ichidera/LinkPreview#readme",
+  "homepage": "https://ichidera.github.io/LinkPreview/",
   "repository": {
     "type": "git",
     "url": "https://github.com/ichidera/LinkPreview.git"

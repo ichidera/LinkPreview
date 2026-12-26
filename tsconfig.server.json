@@ -7,5 +7,5 @@
     "outDir": "dist/server",
     "sourceMap": false
   },
-  "include": ["src/server/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts"]
+  "include": ["src/server/**/*.ts", "src/core/**/*.ts", "src/shared/**/*.ts", "src/mcp/**/*.ts"]
 }

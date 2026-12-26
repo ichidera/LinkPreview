@@ -12,11 +12,11 @@ Thanks for taking the time to improve LinkPreview. Bug reports, fixture ideas, d
    cd LinkPreview
    ```
 
-3. Run `npm install`.
+3. Run `npm install` (this also builds `dist/` through the `prepare` script).
 4. Install Playwright's Chromium build with `npx playwright install chromium`.
-5. Run `npm run build`, then `npm start` and open <http://127.0.0.1:4173/>.
+5. Run `npm start` and open <http://127.0.0.1:4173/>.
 
-For day-to-day work, `npm run dev` rebuilds the server, web UI and starts the local server in one step.
+For day-to-day work, `npm run dev` rebuilds the server and web UI and starts the local server in one step. `npm link` exposes `linkpreview` and `linkpreview-mcp` on your `PATH` if you want to try the MCP server from another project.
 
 ## Project invariants
 
@@ -26,6 +26,7 @@ These rules describe how the tool is meant to behave. Please keep them intact wh
 - **Scanned pages are untrusted.** Values extracted from a scanned page must never be injected as HTML. Build UI with the helpers in `src/web/dom.ts` (`h()` sets text via `textContent`) and keep it that way — no `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` for scanned content. The exported report must stay script-free, self-contained and blocked from networking by its CSP meta tag.
 - **Network policy stays opt-in.** During a scan, requests outside the target origin are blocked and listed by default; the per-scan toggle is the only way to allow third parties. `.onion` targets must always go through the configured Tor SOCKS proxy, and no request may be sent when Tor is unreachable.
 - **Scoring is transparent.** Each score is 100 minus severity-weighted deductions for its own category. Never imply scores predict search rankings, and keep the manual checklist for things a local scan cannot verify.
+- **MCP stdio stays clean.** The MCP server speaks JSON-RPC on stdout, so code it reaches must never write logs to stdout (use stderr). `scan_page` must not return screenshot pixels or data URLs in its text/structured output — only `capture_screenshot` returns an image block. Tool calls stay serialized because each one launches headless Chromium.
 - **No magic numbers.** Put limits, thresholds and timings in named constants (`src/core/constants.ts` or a module-level constant with a clear name).
 - **Small, focused files.** One clear responsibility per file and folder. Shared helpers live in `tests/helpers/` for tests and `scripts/lib/` for scripts; entry-point scripts live in `scripts/`.
 - **No dead code.** Remove unused code, or mark an intentional stub with `TODO` and enough context to act on it.
@@ -39,10 +40,13 @@ These rules describe how the tool is meant to behave. Please keep them intact wh
 | Individual checks and issue rules | `src/core/checks/` |
 | Page, manifest and accessibility data extraction | `src/core/extract/` |
 | Preview value construction and image resolution | `src/core/previews/` |
-| Local server and API | `src/server/app.ts` |
+| Local HTTP server and API | `src/server/app.ts` |
+| CLI entry point (`serve` and `mcp` commands) | `src/server/cli.ts` |
+| MCP stdio server, tool handlers, summary formatter and offline export renderer | `src/mcp/` |
 | Web UI sections, previews and export | `src/web/` (renderers under `src/web/render/`) |
-| Shared types | `src/shared/types.ts` |
+| Shared types and reported version | `src/shared/types.ts`, `src/shared/version.ts` |
 | Unit, scan and server tests | `tests/core/`, `tests/server/` |
+| MCP tests (in-process tools and spawned stdio session) | `tests/mcp/` |
 | Browser end-to-end tests | `tests/e2e/` |
 | Local fixture websites and test helpers | `tests/helpers/`, `tests/fixtures/` |
 
@@ -57,7 +61,7 @@ npm test
 npm run test:e2e
 ```
 
-- `npm test` runs unit tests plus real headless-Chromium scans of local fixture sites and server tests. `npm run test:e2e` drives the built UI in Chromium, including the offline export opened in an offline browser context.
+- `npm test` runs unit tests plus real headless-Chromium scans of local fixture sites, server/CLI tests, and MCP tests (in-process tools, a real stdio session spawned from the built CLI, and offline export through headless Chromium). `npm run test:e2e` drives the built UI in Chromium, including the offline export opened in an offline browser context.
 - Tests must run serially (`--test-concurrency=1`); the scripts already enforce this so multiple Chromium instances do not compete for memory or CPU. Do not add parallel test runners around them.
 - Fixture sites are bound to `127.0.0.1` on ephemeral ports and must not contact the internet. Add or extend scenarios in `tests/helpers/fixture.ts` instead of pointing tests at real websites.
 - Keep test downloads and screenshots under `test-results/` (gitignored). Never write outside the project directory.

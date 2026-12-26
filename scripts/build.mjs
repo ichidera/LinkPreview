@@ -25,6 +25,8 @@ function clean(path) {
 
 clean(join(root, 'dist', 'server'));
 clean(join(root, 'dist', 'web'));
+// A normal build packs a clean dist/; test builds are recreated only when requested.
+clean(join(root, 'dist', 'test-build'));
 runTsc('tsconfig.server.json');
 runTsc('tsconfig.web.json');
 
@@ -35,7 +37,6 @@ cpSync(join(webSrc, 'index.html'), join(webOut, 'index.html'));
 cpSync(join(webSrc, 'styles'), join(webOut, 'styles'), { recursive: true });
 
 if (process.env.LINKPREVIEW_BUILD_TESTS === '1') {
-  clean(join(root, 'dist', 'test-build'));
   runTsc('tsconfig.tests.json');
 }
 

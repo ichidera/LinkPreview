@@ -2,7 +2,7 @@
 
 LinkPreview is a local-only link preview and page inspector. Paste a URL and it opens the page in a bundled headless Chromium on your machine, then builds one report showing how the link should look in browsers, on phones, in search results and in social apps — alongside metadata, SEO, icon/PWA, accessibility and performance checks with separate scores.
 
-Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry.
+Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry. The same engine also runs on demand as an MCP server (`linkpreview mcp`) for any web project you are building with a coding agent.
 
 Repository: <https://github.com/ichidera/LinkPreview> · Maintained by [ichidera](https://github.com/ichidera)
 
@@ -61,6 +61,70 @@ Every preview value lists which tag supplied it, which fallback won, whether a g
 
 **Export offline HTML** downloads one self-contained report file: inline CSS, `data:` images only, no scripts, no external references, interactive controls stripped and checklist ticks frozen. A strict CSP meta tag in the exported file blocks any network access or script execution.
 
+## Use as an MCP server (on demand)
+
+LinkPreview ships an MCP server over stdio, so any MCP-capable coding agent can inspect the site you are working on. Nothing runs in the background: the MCP client starts the server when it needs it, every tool call launches a fresh local headless-Chromium scan (one at a time), and the process exits as soon as the client closes its stdin. No port is opened and no separate service has to be kept alive.
+
+Prepare the command once, for example by linking this checkout onto your `PATH`:
+
+```sh
+npm install
+npx playwright install chromium
+npm link
+```
+
+This exposes `linkpreview` (local web UI or `linkpreview mcp`) and `linkpreview-mcp` (stdio server). Alternatively run `npm install -g github:ichidera/LinkPreview`; the `prepare` script builds `dist/` during install.
+
+Add the server to a project's MCP configuration — the same `mcpServers` shape used by Claude Code, Cursor, VS Code, OpenCode and similar clients (check your client's docs for the exact file name):
+
+```json
+{
+  "mcpServers": {
+    "linkpreview": {
+      "command": "linkpreview-mcp"
+    }
+  }
+}
+```
+
+Without putting anything on `PATH`, point `node` at the built entry point (this form works directly on Windows too):
+
+```json
+{
+  "mcpServers": {
+    "linkpreview": {
+      "command": "node",
+      "args": ["C:/path/to/LinkPreview/dist/server/mcp/index.js"]
+    }
+  }
+}
+```
+
+or let `npx` fetch and run it from the GitHub repository:
+
+```json
+{
+  "mcpServers": {
+    "linkpreview": {
+      "command": "npx",
+      "args": ["-y", "github:ichidera/LinkPreview", "mcp"]
+    }
+  }
+}
+```
+
+On Windows, clients that cannot launch `.cmd` shims directly should use the `node` form or their documented `cmd /c` wrapper. To use a non-default Tor proxy, add `"env": { "LINKPREVIEW_TOR_SOCKS": "socks5://127.0.0.1:9050" }` to the server entry.
+
+### MCP tools
+
+| Tool | Arguments | What it returns |
+| --- | --- | --- |
+| `scan_page` | `url`, optional `allow_third_party` (default `false`) | Compact Markdown plus structured content: the four heuristic scores, every issue with severity, explanation, evidence and suggested fix, check totals with non-passing checks, preview values with the tag that supplied each and any fallback, screenshot availability, blocked third-party requests, lab timings and the manual checklist. Screenshot pixels and icon data URLs are omitted to keep the agent's context small. |
+| `capture_screenshot` | `url`, optional `viewport` (`desktop` 1440×900, `tablet` 820×1180, `phone` 390×844; default `desktop`), optional `color_scheme` (`light` or `dark`; default `light`), optional `allow_third_party` | One screenshot as an MCP image block, with viewport, colour scheme, dimensions and byte size. Runs a fresh scan, so it takes a few seconds. |
+| `export_report` | `url`, optional `output_path`, optional `allow_third_party` | Writes the full standalone offline HTML report to disk and returns its absolute path, byte size, scores and finding counts. Relative paths resolve against the server's working directory (normally your project root), parent folders are created, and the default name is `linkpreview-<host>-<timestamp>.html` there. |
+
+Every tool accepts local dev servers (`http://localhost:3000`), LAN IPs, public domains and `.onion` addresses (via local Tor), follows the same privacy rules as the UI, and treats text copied from scanned pages as untrusted data. `scan_page` says so explicitly if third-party requests were blocked, and `allow_third_party: true` relaxes that for one scan only. Scores and checklist stay identical to the web UI and still never predict search rankings.
+
 ## Privacy and untrusted pages
 
 - The server binds to `127.0.0.1` only and serves the UI and two JSON endpoints (`/api/session`, `/api/scan`).
@@ -76,20 +140,20 @@ Every preview value lists which tag supplied it, which fallback won, whether a g
 | `LINKPREVIEW_PORT` (or `PORT`) | `4173` | Port for the local UI on `127.0.0.1`. `0` picks a free port. |
 | `LINKPREVIEW_TOR_SOCKS` (or `TOR_SOCKS`) | probes `127.0.0.1:9050`, then `127.0.0.1:9150` | Local SOCKS5 proxy used for `.onion` targets. Accepts `socks5://host:port`, `host:port`, `[ipv6]:port` or a bare host. |
 
-`LINKPREVIEW_PORT` takes precedence over `PORT`; `LINKPREVIEW_TOR_SOCKS` takes precedence over `TOR_SOCKS`.
+`LINKPREVIEW_PORT` takes precedence over `PORT`; `LINKPREVIEW_TOR_SOCKS` takes precedence over `TOR_SOCKS`. The port variable only applies to the local web UI; the MCP server reads `LINKPREVIEW_TOR_SOCKS` / `TOR_SOCKS` from the environment its client passes in.
 
 ## Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Compiles the server and web UI into `dist/`. |
-| `npm start` | Runs the built server (`dist/server/server/index.js`). |
-| `npm run dev` | Builds, then starts the server. |
-| `npm test` | Builds with tests and runs unit, scan and server test files serially with `--test-concurrency=1`. Launches headless Chromium for the scan tests (about 30 seconds). |
+| `npm run build` | Compiles the server, MCP server and web UI into `dist/`. |
+| `npm start` | Runs the built local web UI server (`dist/server/server/index.js`). `linkpreview` (built CLI) does the same and adds `linkpreview mcp`, `--help` and `--version`. |
+| `npm run dev` | Builds, then starts the local web UI server. |
+| `npm test` | Builds with tests and runs unit, scan, server, CLI and MCP test files serially with `--test-concurrency=1`. Launches headless Chromium for the scan and MCP export tests (about 35 seconds). |
 | `npm run test:e2e` | Builds and runs the Playwright browser tests of the UI, interactions and offline export (about 20 seconds). |
 | `npm run smoke` | Builds, boots the built server on an ephemeral port and checks the UI, session API and error responses without launching Chromium. |
 
-Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored.
+Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`).
 
 ## Project layout
 
@@ -98,8 +162,9 @@ src/core/      Scanning engine: URL and Tor handling, network policy, extraction
 src/core/checks/    SEO, social, icons/PWA, accessibility, performance and cross-origin checks
 src/core/extract/   Page metadata, manifest, directives and accessibility data extraction
 src/core/previews/  Preview value construction and image resolution
-src/server/    Local HTTP server (app.ts) and CLI entry point (index.ts)
-src/shared/    Types shared by server and web UI
+src/mcp/       MCP stdio server: tool definitions, compact scan summary, Markdown formatter and offline export renderer
+src/server/    Local HTTP server (app.ts) and CLI entry point (cli.ts, index.ts)
+src/shared/    Types and version constant shared by server, CLI, MCP server and web UI
 src/web/       Browser UI: DOM rendering, previews, findings, technical details and export
 src/web/render/     Section renderers grouped into previews, findings and shared parts
 src/web/styles/     Stylesheets, including print rules for the exported report

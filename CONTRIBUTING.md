@@ -4,10 +4,17 @@ Thanks for taking the time to improve LinkPreview. Bug reports, fixture ideas, d
 
 ## Getting set up
 
-1. Install Node.js 22 or newer and npm.
-2. Run `npm install`.
-3. Install Playwright's Chromium build with `npx playwright install chromium`.
-4. Run `npm run build`, then `npm start` and open <http://127.0.0.1:4173/>.
+1. Install Node.js 22 or newer, npm and Git.
+2. Clone the repository and enter it:
+
+   ```sh
+   git clone https://github.com/ichidera/LinkPreview.git
+   cd LinkPreview
+   ```
+
+3. Run `npm install`.
+4. Install Playwright's Chromium build with `npx playwright install chromium`.
+5. Run `npm run build`, then `npm start` and open <http://127.0.0.1:4173/>.
 
 For day-to-day work, `npm run dev` rebuilds the server, web UI and starts the local server in one step.
 
@@ -74,5 +81,5 @@ npm run test:e2e
 
 ## Reporting bugs and security issues
 
-- Use the bug report template for reproducible problems; include the URL kind (local fixture, public page or `.onion`), what you expected, what happened and the commands you ran. Do not paste private URLs or exported reports that contain personal data.
-- Report security problems that could expose a local user or bypass the network policy privately through the repository's security advisory feature rather than a public issue.
+- Use the [bug report template](https://github.com/ichidera/LinkPreview/issues/new/choose) for reproducible problems; include the URL kind (local fixture, public page or `.onion`), what you expected, what happened and the commands you ran. Do not paste private URLs or exported reports that contain personal data.
+- Report security problems that could expose a local user or bypass the network policy privately through the repository's [security advisories](https://github.com/ichidera/LinkPreview/security/advisories/new) rather than a public issue.

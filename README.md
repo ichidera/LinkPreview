@@ -4,6 +4,8 @@ LinkPreview is a local-only link preview and page inspector. Paste a URL and it 
 
 Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry.
 
+Repository: <https://github.com/ichidera/LinkPreview> · Maintained by [ichidera](https://github.com/ichidera)
+
 ## Requirements
 
 - Node.js 22 or newer
@@ -110,8 +112,8 @@ Build output (`dist/`), dependencies (`node_modules/`), test downloads (`test-re
 
 ## Contributing
 
-Bug reports, fixture ideas and focused pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test and review expectations, and use the templates in `.github/`.
+Bug reports, fixture ideas and focused pull requests are welcome at <https://github.com/ichidera/LinkPreview>. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, test and review expectations, and use the templates in `.github/`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © ichidera

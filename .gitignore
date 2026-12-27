@@ -1,7 +1,8 @@
 # Dependencies and build output
 node_modules/
 dist/
-output/
+output/*
+!output/linkpreview-skill.zip
 coverage/
 test-results/
 playwright-report/

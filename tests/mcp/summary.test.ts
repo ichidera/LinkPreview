@@ -129,7 +129,7 @@ test('formatScanSummary renders scores, issues with fixes, failing checks, previ
   assert.ok(text.includes(STUB_WARNING), 'warnings are included');
 });
 
-test('formatScanSummary accepts wrapper wording for screenshot and blocked-request hints', () => {
+test('formatScanSummary accepts CLI wording for screenshot and blocked-request hints', () => {
   const text = formatScanSummary(summarizeReport(makeStubReport()), {
     screenshotNote: 'Pixels are omitted here; export the offline report with --export <file> to view them.',
     blockedRequestsHint: 'Re-run with --allow-third-party to load them.',

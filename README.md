@@ -2,7 +2,7 @@
 
 LinkPreview is a local-only link preview and page inspector. Paste a URL and it opens the page in a bundled headless Chromium on your machine, then builds one report showing how the link should look in browsers, on phones, in search results and in social apps — alongside metadata, SEO, icon/PWA, accessibility and performance checks with separate scores.
 
-Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry. The same engine also runs on demand as an MCP server (`linkpreview mcp`) for any web project you are building with a coding agent.
+Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry. The same engine also runs from the command line (`linkpreview scan <url-or-built-folder>`) and on demand as an MCP server (`linkpreview mcp`) for any web project you are building with a coding agent.
 
 Website: <https://ichidera.github.io/LinkPreview/> · Repository: <https://github.com/ichidera/LinkPreview> · Maintained by [ichidera](https://github.com/ichidera)
 
@@ -22,6 +22,28 @@ npm start
 ```
 
 Open <http://127.0.0.1:4173/> in your browser, paste a URL and press **Scan page**. `npm run dev` builds and starts in one step.
+
+## Use from the command line
+
+The built `linkpreview` CLI scans one URL or built static folder, prints a compact Markdown report (or JSON) and can write the same self-contained offline HTML report as the UI. Prepare it with `npm link` from this checkout or install it globally from a pinned release tag (`npm install -g github:ichidera/LinkPreview#v0.1.0`; both the install and `npx playwright install chromium` use the network during setup).
+
+```sh
+linkpreview scan <url-or-built-folder> [--json] [--export <file>] [--allow-third-party]
+
+linkpreview scan https://example.com/page
+linkpreview scan ./dist
+linkpreview scan ./dist --export linkpreview-report.html
+linkpreview scan ./dist --json
+linkpreview scan https://example.com --allow-third-party
+linkpreview scan --help
+```
+
+- Pass an `http(s)` URL, a local dev server, a `.onion` address (via a local Tor SOCKS proxy) or a built folder containing `index.html` at its root. A built folder is served briefly on an ephemeral `127.0.0.1` port for that scan only and shut down afterwards.
+- `--json` keeps stdout pure JSON for scripts and agents; with `--json --export <file>`, the export path note goes to stderr.
+- `--export <file>` embeds card previews and screenshots; the HTML has no scripts and uses a strict CSP.
+- `--allow-third-party` relaxes the blocked-by-default third-party request policy for that one scan only.
+- Exit codes: `0` scan completed (even with low scores or findings), `1` scan/setup/export failure, `2` usage error such as missing folder or bad arguments. Errors go to stderr with the `ScanError` code and a short hint.
+- Without linking the CLI, run the built entry point directly: `node dist/server/server/cli.js scan ./dist`.
 
 ## What you get
 
@@ -82,7 +104,7 @@ npx playwright install chromium
 npm link
 ```
 
-This exposes `linkpreview` (local web UI or `linkpreview mcp`) and `linkpreview-mcp` (stdio server). Alternatively run `npm install -g github:ichidera/LinkPreview`; the `prepare` script builds `dist/` during install.
+This exposes `linkpreview` (local web UI, `linkpreview scan` or `linkpreview mcp`) and `linkpreview-mcp` (stdio server). Alternatively run `npm install -g github:ichidera/LinkPreview` (or pin a release tag such as `#v0.1.0`); the `prepare` script builds `dist/` during install.
 
 Add the server to a project's MCP configuration — the same `mcpServers` shape used by Claude Code, Cursor, VS Code, OpenCode and similar clients (check your client's docs for the exact file name):
 
@@ -136,18 +158,24 @@ Every tool accepts local dev servers (`http://localhost:3000`), LAN IPs, public 
 
 ## Use as an agent skill
 
-`skills/linkpreview/` is a self-contained Agent Skill for coding agents that follow the `SKILL.md` convention. It wraps the same local engine with a small Node script, adds a score guide and a worked example, and ships a sample page plus self-test. It needs no API keys and no external services.
-
-From the repository root:
+`skills/linkpreview/` is a self-contained Agent Skill for coding agents that follow the `SKILL.md` convention. It calls the installed `linkpreview scan` command (no wrapper, no checkout lookup) and ships a score guide, a worked example, a sample page and a standalone self-test. The skill's setup installs the CLI pinned to a release tag and Playwright Chromium, and notes that those setup steps use the network; scans themselves stay local-only with no API keys and no external services.
 
 ```sh
-node skills/linkpreview/scripts/linkpreview.mjs ./dist
-node skills/linkpreview/scripts/linkpreview.mjs https://example.com/page --export linkpreview-report.html
-node skills/linkpreview/scripts/linkpreview.mjs ./dist --json
+# CLI scans (after `npm link` or global install; or use `node dist/server/server/cli.js scan ...`)
+linkpreview scan ./dist
+linkpreview scan https://example.com/page --export linkpreview-report.html
+linkpreview scan ./dist --json
+
+# Verify the skill self-test from a checkout (puts the built CLI on PATH for that run)
+npm run test:skill
+# Or, when `linkpreview` is installed on PATH, the standalone script works copied alone:
 node skills/linkpreview/scripts/selftest.mjs
+
+# Build the text-only skill ZIP at output/linkpreview-skill.zip (gitignored)
+npm run package:skill
 ```
 
-A built folder is served only on `127.0.0.1` on an ephemeral port for the duration of that scan; no background server is kept. `--export` writes the same self-contained offline HTML report as the UI (with the visual card previews), and `--allow-third-party` relaxes the network policy for one scan only. If the skill folder is copied elsewhere, point `LINKPREVIEW_HOME` at the LinkPreview checkout. See [`skills/linkpreview/SKILL.md`](skills/linkpreview/SKILL.md), [`references/scores.md`](skills/linkpreview/references/scores.md) and [`references/example-run.md`](skills/linkpreview/references/example-run.md).
+The CLI serves a built folder only on `127.0.0.1` on an ephemeral port for the duration of that scan; no background server is kept. `--export` writes the same self-contained offline HTML report as the UI (with the visual card previews), and `--allow-third-party` relaxes the network policy for one scan only. The self-test embeds its own sample page, writes it under `os.tmpdir()`, runs `linkpreview scan --json` and removes the temp folder; it reads no other package file. `npm run package:skill` validates and packages `skills/linkpreview/` plus the MIT `LICENSE` (only UTF-8 text files, one `SKILL.md`, no `node_modules`, valid names, scripts under 20 KB) into `output/linkpreview-skill.zip` and prints the file list and size. See [`skills/linkpreview/SKILL.md`](skills/linkpreview/SKILL.md), [`references/scores.md`](skills/linkpreview/references/scores.md) and [`references/example-run.md`](skills/linkpreview/references/example-run.md).
 
 ## Privacy and untrusted pages
 
@@ -171,14 +199,15 @@ A built folder is served only on `127.0.0.1` on an ephemeral port for the durati
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Compiles the server, MCP server and web UI into `dist/`, and the static GitHub Pages site into `dist/pages/`. |
-| `npm start` | Runs the built local web UI server (`dist/server/server/index.js`). `linkpreview` (built CLI) does the same and adds `linkpreview mcp`, `--help` and `--version`. |
+| `npm start` | Runs the built local web UI server (`dist/server/server/index.js`). `linkpreview` (built CLI) does the same and adds `linkpreview scan <url-or-built-folder>`, `linkpreview mcp`, `--help` and `--version`. |
 | `npm run dev` | Builds, then starts the local web UI server. |
 | `npm test` | Builds with tests and runs unit, scan, server, CLI, MCP, site and skill test files serially with `--test-concurrency=1`. Launches headless Chromium for scan, MCP export and skill tests (about 50 seconds). |
 | `npm run test:e2e` | Builds and runs the Playwright browser tests of the UI, interactions, offline export and GitHub Pages playground (about 25 seconds). |
-| `npm run test:skill` | Runs the bundled agent skill self-test against its small sample page (requires dependencies and Chromium; about 5 seconds). |
+| `npm run test:skill` | Runs the standalone agent skill self-test with a temporary local `linkpreview` shim on `PATH` (uses the embedded sample page in `os.tmpdir()`, requires built CLI and Chromium; about 5 seconds). |
+| `npm run package:skill` | Validates `skills/linkpreview/` plus MIT `LICENSE` and builds `output/linkpreview-skill.zip` (gitignored); prints the file list and size. |
 | `npm run smoke` | Builds, boots the built server on an ephemeral port and checks the UI, session API and error responses without launching Chromium. |
 
-Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/server/`, `dist/web/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`), so the Pages site and test builds are not packed.
+Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored; the standalone skill self-test is the one exception and writes/removes its sample under `os.tmpdir()`. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/server/`, `dist/web/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`), so the Pages site, skill files and test builds are not packed.
 
 ## Project layout
 
@@ -188,19 +217,19 @@ src/core/checks/    SEO, social, icons/PWA, accessibility, performance and cross
 src/core/extract/   Page metadata, manifest, directives and accessibility data extraction
 src/core/previews/  Preview value construction and image resolution
 src/mcp/       MCP stdio server: tool definitions, compact scan summary, Markdown formatter and offline export renderer
-src/server/    Local HTTP server (app.ts) and CLI entry point (cli.ts, index.ts)
+src/server/    Local HTTP server (app.ts), scan command modules (scan-*.ts) and CLI entry point (cli.ts, index.ts)
 src/shared/    Types and version constant shared by server, CLI, MCP server and web UI
 src/site/      Static GitHub Pages landing page plus its client-side preview playground (main.ts, playground.ts, styles)
 src/web/       Browser UI: DOM rendering, previews, findings, technical details and export
 src/web/render/     Section renderers grouped into previews, findings and shared parts
 src/web/styles/     Stylesheets, including print rules for the exported report
-skills/linkpreview/ Agent Skill: SKILL.md, local URL/folder wrapper, score guide, example run and sample page
-scripts/       Build, test, E2E and smoke entry points (scripts/lib holds shared helpers)
+skills/linkpreview/ Agent Skill: SKILL.md, standalone self-test, score guide, example run and sample page assets
+scripts/       Build, test, E2E, smoke and skill-packaging entry points (scripts/lib holds shared helpers)
 tests/         Unit, server, real-scan, MCP, skill, site and E2E tests, plus local fixture sites and helpers
 .github/       Issue templates, pull request template, CI workflow and GitHub Pages deployment workflow
 ```
 
-Build output (`dist/`, including the Pages site in `dist/pages/`), dependencies (`node_modules/`), test downloads (`test-results/`) and local scratch files are gitignored and never part of the tracked project.
+Build output (`dist/`, including the Pages site in `dist/pages/`), packaged skill archives (`output/`), dependencies (`node_modules/`), test downloads (`test-results/`) and local scratch files are gitignored and never part of the tracked project.
 
 ## Contributing
 

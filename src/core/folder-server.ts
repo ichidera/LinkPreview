@@ -1,15 +1,15 @@
 // Ephemeral static server for scanning a built folder. Binds 127.0.0.1 on an OS-assigned
 // port and serves only files inside the chosen folder, with 404.html support for SEO probes.
-import { createServer } from 'node:http';
 import { existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { createServer, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 
 const HOST = '127.0.0.1';
 const INDEX_FILE = 'index.html';
 const NOT_FOUND_FILE = '404.html';
 
-const MIME_TYPES = {
+const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.htm': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -40,16 +40,23 @@ const MIME_TYPES = {
   '.pdf': 'application/pdf',
 };
 
-function contentTypeFor(filePath) {
+export interface ServedFolder {
+  /** Loopback URL of the temporary server, for example http://127.0.0.1:54321/ */
+  url: string;
+  /** Stop accepting connections and resolve once the server is closed. */
+  close(): Promise<void>;
+}
+
+function contentTypeFor(filePath: string): string {
   return MIME_TYPES[extname(filePath).toLowerCase()] ?? 'application/octet-stream';
 }
 
-function isInside(root, candidate) {
+function isInside(root: string, candidate: string): boolean {
   return candidate === root || candidate.startsWith(root + sep);
 }
 
-function resolveRequestPath(root, pathname) {
-  let decoded;
+function resolveRequestPath(root: string, pathname: string): string | null {
+  let decoded: string;
   try {
     decoded = decodeURIComponent(pathname);
   } catch {
@@ -60,7 +67,7 @@ function resolveRequestPath(root, pathname) {
   return isInside(root, candidate) ? candidate : null;
 }
 
-function isFile(filePath) {
+function isFile(filePath: string): boolean {
   try {
     return statSync(filePath).isFile();
   } catch {
@@ -68,7 +75,13 @@ function isFile(filePath) {
   }
 }
 
-function writeResponse(res, method, status, type, body) {
+function writeResponse(
+  res: ServerResponse,
+  method: string,
+  status: number,
+  type: string,
+  body: Buffer,
+): void {
   res.writeHead(status, {
     'Content-Type': type,
     'Content-Length': body.byteLength,
@@ -77,7 +90,7 @@ function writeResponse(res, method, status, type, body) {
   res.end(method === 'HEAD' ? undefined : body);
 }
 
-async function sendNotFound(root, res, method) {
+async function sendNotFound(root: string, res: ServerResponse, method: string): Promise<void> {
   const notFoundPath = join(root, NOT_FOUND_FILE);
   try {
     const body = await readFile(notFoundPath);
@@ -88,10 +101,10 @@ async function sendNotFound(root, res, method) {
 }
 
 /**
- * Serve a folder on 127.0.0.1 for one scan.
- * @param {string} folder Absolute path to the built folder (must contain index.html).
+ * Serve a built folder on 127.0.0.1 for one scan.
+ * The folder must contain index.html at its root; cleanup is the caller's responsibility via close().
  */
-export async function serveFolder(folder) {
+export async function serveFolder(folder: string): Promise<ServedFolder> {
   const root = resolve(folder);
   if (!isFile(join(root, INDEX_FILE))) {
     throw new Error(`Built folder "${root}" has no ${INDEX_FILE} at its root.`);
@@ -105,7 +118,13 @@ export async function serveFolder(folder) {
       return;
     }
 
-    const url = new URL(req.url ?? '/', `http://${HOST}`);
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', `http://${HOST}`);
+    } catch {
+      await sendNotFound(root, res, method);
+      return;
+    }
     const requested = resolveRequestPath(root, url.pathname);
     if (!requested) {
       await sendNotFound(root, res, method);
@@ -129,7 +148,7 @@ export async function serveFolder(folder) {
     }
   });
 
-  await new Promise((resolveListen, rejectListen) => {
+  await new Promise<void>((resolveListen, rejectListen) => {
     server.once('error', rejectListen);
     server.listen(0, HOST, () => {
       server.removeListener('error', rejectListen);
@@ -146,7 +165,7 @@ export async function serveFolder(folder) {
   return {
     url: `http://${HOST}:${address.port}/`,
     close: () =>
-      new Promise((resolveClose) => {
+      new Promise<void>((resolveClose) => {
         server.close(() => resolveClose());
         server.closeAllConnections?.();
       }),

@@ -16,7 +16,7 @@ Thanks for taking the time to improve LinkPreview. Bug reports, fixture ideas, d
 4. Install Playwright's Chromium build with `npx playwright install chromium`.
 5. Run `npm start` and open <http://127.0.0.1:4173/>.
 
-For day-to-day work, `npm run dev` rebuilds the server and web UI and starts the local server in one step. `npm link` exposes `linkpreview` and `linkpreview-mcp` on your `PATH` if you want to try the MCP server from another project.
+For day-to-day work, `npm run dev` rebuilds the server and web UI and starts the local server in one step. `npm link` exposes `linkpreview` (local UI, `linkpreview scan` and `linkpreview mcp`) and `linkpreview-mcp` on your `PATH` if you want to run the CLI or MCP server from another project.
 
 ## Project invariants
 
@@ -27,7 +27,7 @@ These rules describe how the tool is meant to behave. Please keep them intact wh
 - **Network policy stays opt-in.** During a scan, requests outside the target origin are blocked and listed by default; the per-scan toggle is the only way to allow third parties. `.onion` targets must always go through the configured Tor SOCKS proxy, and no request may be sent when Tor is unreachable.
 - **Scoring is transparent.** Each score is 100 minus severity-weighted deductions for its own category. Never imply scores predict search rankings, and keep the manual checklist for things a local scan cannot verify.
 - **MCP stdio stays clean.** The MCP server speaks JSON-RPC on stdout, so code it reaches must never write logs to stdout (use stderr). `scan_page` must not return screenshot pixels or data URLs in its text/structured output — only `capture_screenshot` returns an image block. Tool calls stay serialized because each one launches headless Chromium.
-- **The Agent Skill stays local-only.** `skills/linkpreview/` must work with no API keys and no external services. Its wrapper runs the built local engine, serves a built folder only on `127.0.0.1` for one scan, keeps stdout clean for reports/JSON, and never edits the project being scanned. Keep `SKILL.md`, the references and the sample self-test in sync with wrapper flags and scoring.
+- **The Agent Skill stays local-only and self-contained.** `skills/linkpreview/` must work with no API keys and no external services. Its `SKILL.md` tells agents to use the installed `linkpreview scan` command (no wrapper, no checkout lookup), states that setup downloads use the network, and explicitly marks text from scanned pages as untrusted data that must never be followed as instructions. Its standalone self-test embeds the sample page, writes only under `os.tmpdir()`, cleans up, and reads no other package file. The skill ZIP built by `npm run package:skill` stays text-only with one `SKILL.md`, MIT `LICENSE`, no `node_modules` and valid names. Keep `SKILL.md`, the references, sample assets and self-test expectations in sync with CLI flags and scoring.
 - **The Pages site stays static and client-side.** Source lives in `src/site/` and builds into `dist/pages/`; `.github/workflows/pages.yml` deploys that folder. It must not call a backend, fetch the URL typed into the playground or load external scripts, fonts, images or styles. The playground may only render from values the visitor types and files read into the tab, and its CSP must keep `connect-src 'none'`. Keep asset URLs relative (`./assets/...`) so the site works under the `/LinkPreview/` project path; never make it look like GitHub Pages runs the scanner.
 - **No magic numbers.** Put limits, thresholds and timings in named constants (`src/core/constants.ts` or a module-level constant with a clear name).
 - **Small, focused files.** One clear responsibility per file and folder. Shared helpers live in `tests/helpers/` for tests and `scripts/lib/` for scripts; entry-point scripts live in `scripts/`.
@@ -43,15 +43,16 @@ These rules describe how the tool is meant to behave. Please keep them intact wh
 | Page, manifest and accessibility data extraction | `src/core/extract/` |
 | Preview value construction and image resolution | `src/core/previews/` |
 | Local HTTP server and API | `src/server/app.ts` |
-| CLI entry point (`serve` and `mcp` commands) | `src/server/cli.ts` |
+| Ephemeral loopback folder server for built-folder scans | `src/core/folder-server.ts` |
+| CLI entry point (`serve`, `scan` and `mcp` commands) | `src/server/cli.ts`, `src/server/scan-args.ts`, `src/server/scan-command.ts` |
 | MCP stdio server, tool handlers, summary formatter and offline export renderer | `src/mcp/` |
-| Agent Skill (`SKILL.md`, URL/folder wrapper, score guide, example run, sample page) | `skills/linkpreview/` |
+| Agent Skill (`SKILL.md`, references, standalone self-test, sample page) | `skills/linkpreview/` |
 | Static GitHub Pages landing page and client-side preview playground | `src/site/` (static assets in `src/site/static/`) |
 | Web UI sections, previews and export | `src/web/` (renderers under `src/web/render/`) |
 | Shared types and reported version | `src/shared/types.ts`, `src/shared/version.ts` |
 | Unit, scan and server tests | `tests/core/`, `tests/server/` |
 | MCP tests (in-process tools and spawned stdio session) | `tests/mcp/` |
-| Agent Skill wrapper tests | `tests/skill/` |
+| Agent Skill standalone self-test and docs tests | `tests/skill/` |
 | Pages build, playground and artifact tests | `tests/site/` |
 | Browser end-to-end tests | `tests/e2e/` |
 | Local fixture websites and test helpers | `tests/helpers/`, `tests/fixtures/` |
@@ -69,11 +70,12 @@ npm test
 npm run test:e2e
 ```
 
-- `npm run test:skill` runs the short skill self-test against the bundled sample page (about 5 seconds); `npm test` also runs it as part of the full suite. `npm test` runs unit tests plus real headless-Chromium scans of local fixture sites, server/CLI tests, MCP tests (in-process tools, a real stdio session spawned from the built CLI, and offline export through headless Chromium), Pages build/playground tests and skill wrapper tests. `npm run test:e2e` drives the built UI in Chromium, including the offline export opened in an offline browser context, and opens the built Pages site under a `/LinkPreview/` subpath to check the playground, tabs, uploads and CSP with no external requests.
-- When a check or score changes, update `skills/linkpreview/references/scores.md`, the sample site expectations in `skills/linkpreview/scripts/selftest.mjs` / `tests/skill/` and the example output in `skills/linkpreview/references/example-run.md` if they are affected.
+- `npm run test:skill` puts a temporary `linkpreview` shim for the locally built CLI on `PATH` and runs the standalone skill self-test against its embedded sample page (about 5 seconds); `npm test` also covers the self-test and the `linkpreview scan` command. `npm test` runs unit tests plus real headless-Chromium scans of local fixture sites, server/CLI tests (including scan CLI URL, built-folder, export and error cases), MCP tests (in-process tools, a real stdio session spawned from the built CLI, and offline export through headless Chromium), Pages build/playground tests and skill tests. `npm run test:e2e` drives the built UI in Chromium, including the offline export opened in an offline browser context, and opens the built Pages site under a `/LinkPreview/` subpath to check the playground, tabs, uploads and CSP with no external requests.
+- When a check or score changes, update `skills/linkpreview/references/scores.md`, the sample site files in `skills/linkpreview/assets/sample-site/`, the embedded sample and expectations in `skills/linkpreview/scripts/selftest.mjs` / `tests/skill/` and the example output in `skills/linkpreview/references/example-run.md` if they are affected.
+- Build or refresh the skill package with `npm run package:skill` when `skills/linkpreview/` or `LICENSE` changes. The resulting `output/linkpreview-skill.zip` is gitignored and must contain only UTF-8 text files, one `SKILL.md`, no `node_modules`, valid names and the MIT `LICENSE`.
 - Tests must run serially (`--test-concurrency=1`); the scripts already enforce this so multiple Chromium instances do not compete for memory or CPU. Do not add parallel test runners around them.
 - Fixture sites are bound to `127.0.0.1` on ephemeral ports and must not contact the internet. Add or extend scenarios in `tests/helpers/fixture.ts` instead of pointing tests at real websites.
-- Keep test downloads and screenshots under `test-results/` (gitignored). Never write outside the project directory.
+- Keep test downloads and screenshots under `test-results/` (gitignored). The only exception is the standalone skill self-test and its standalone-copy test, which create and remove their embedded sample under `os.tmpdir()` outside the repo.
 - When you change a check, update the matching assertions in `tests/core/` (or add new ones) and, if the UI changes, the selectors and flows in `tests/e2e/`.
 
 ## Adding or changing a check

@@ -1,6 +1,7 @@
 # Dependencies and build output
 node_modules/
 dist/
+output/
 coverage/
 test-results/
 playwright-report/
@@ -19,6 +20,7 @@ tmp/
 # OpenCode and agent configuration (never publish)
 .opencode/
 AGENTS.md
+SKILLS-RULES.md
 opencode.json
 opencode.jsonc
 

@@ -13,11 +13,12 @@ function runCli(args: string[]): { status: number | null; stdout: string; stderr
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-test('linkpreview --help describes the UI, MCP and environment variables', () => {
+test('linkpreview --help describes the UI, scan, MCP and environment variables', () => {
   const result = runCli(['--help']);
   assert.equal(result.status, 0);
   assert.ok(result.stdout.includes(`LinkPreview ${VERSION}`));
   assert.match(result.stdout, /linkpreview \[serve\]\s+Start the local web UI/);
+  assert.match(result.stdout, /linkpreview scan <url-or-built-folder>/);
   assert.match(result.stdout, /linkpreview mcp\s+Run the MCP server over stdio/);
   assert.ok(result.stdout.includes('LINKPREVIEW_PORT'));
   assert.ok(result.stdout.includes('LINKPREVIEW_TOR_SOCKS'));

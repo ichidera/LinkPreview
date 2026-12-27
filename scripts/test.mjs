@@ -28,5 +28,5 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-console.log(`Running ${files.length} test files (unit, scan and server) with --test-concurrency=1...`);
+console.log(`Running ${files.length} test files with --test-concurrency=1...`);
 process.exit(runNode(['--test', '--test-concurrency=1', ...files]));

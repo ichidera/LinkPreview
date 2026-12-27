@@ -31,7 +31,7 @@ jobs:
       - name: Smoke check
         run: npm run smoke
 
-      - name: Unit, scan, server and MCP tests
+      - name: Unit, scan, server, MCP, site and skill tests
         run: npm test
 
       - name: Browser end-to-end tests

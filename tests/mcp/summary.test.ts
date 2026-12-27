@@ -129,6 +129,17 @@ test('formatScanSummary renders scores, issues with fixes, failing checks, previ
   assert.ok(text.includes(STUB_WARNING), 'warnings are included');
 });
 
+test('formatScanSummary accepts wrapper wording for screenshot and blocked-request hints', () => {
+  const text = formatScanSummary(summarizeReport(makeStubReport()), {
+    screenshotNote: 'Pixels are omitted here; export the offline report with --export <file> to view them.',
+    blockedRequestsHint: 'Re-run with --allow-third-party to load them.',
+  });
+
+  assert.ok(text.includes('- Pixels are omitted here; export the offline report with --export <file> to view them.'));
+  assert.ok(text.includes('Re-run with --allow-third-party to load them.'));
+  assert.doesNotMatch(text, /capture_screenshot|allow_third_party/);
+});
+
 test('formatScanSummary reflects allowed third-party requests and reports no issues cleanly', () => {
   const report = makeStubReport({ allowThirdParty: true });
   report.issues = [];

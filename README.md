@@ -134,6 +134,21 @@ On Windows, clients that cannot launch `.cmd` shims directly should use the `nod
 
 Every tool accepts local dev servers (`http://localhost:3000`), LAN IPs, public domains and `.onion` addresses (via local Tor), follows the same privacy rules as the UI, and treats text copied from scanned pages as untrusted data. `scan_page` says so explicitly if third-party requests were blocked, and `allow_third_party: true` relaxes that for one scan only. Scores and checklist stay identical to the web UI and still never predict search rankings.
 
+## Use as an agent skill
+
+`skills/linkpreview/` is a self-contained Agent Skill for coding agents that follow the `SKILL.md` convention. It wraps the same local engine with a small Node script, adds a score guide and a worked example, and ships a sample page plus self-test. It needs no API keys and no external services.
+
+From the repository root:
+
+```sh
+node skills/linkpreview/scripts/linkpreview.mjs ./dist
+node skills/linkpreview/scripts/linkpreview.mjs https://example.com/page --export linkpreview-report.html
+node skills/linkpreview/scripts/linkpreview.mjs ./dist --json
+node skills/linkpreview/scripts/selftest.mjs
+```
+
+A built folder is served only on `127.0.0.1` on an ephemeral port for the duration of that scan; no background server is kept. `--export` writes the same self-contained offline HTML report as the UI (with the visual card previews), and `--allow-third-party` relaxes the network policy for one scan only. If the skill folder is copied elsewhere, point `LINKPREVIEW_HOME` at the LinkPreview checkout. See [`skills/linkpreview/SKILL.md`](skills/linkpreview/SKILL.md), [`references/scores.md`](skills/linkpreview/references/scores.md) and [`references/example-run.md`](skills/linkpreview/references/example-run.md).
+
 ## Privacy and untrusted pages
 
 - The server binds to `127.0.0.1` only and serves the UI and two JSON endpoints (`/api/session`, `/api/scan`).
@@ -158,8 +173,9 @@ Every tool accepts local dev servers (`http://localhost:3000`), LAN IPs, public 
 | `npm run build` | Compiles the server, MCP server and web UI into `dist/`, and the static GitHub Pages site into `dist/pages/`. |
 | `npm start` | Runs the built local web UI server (`dist/server/server/index.js`). `linkpreview` (built CLI) does the same and adds `linkpreview mcp`, `--help` and `--version`. |
 | `npm run dev` | Builds, then starts the local web UI server. |
-| `npm test` | Builds with tests and runs unit, scan, server, CLI, MCP and site test files serially with `--test-concurrency=1`. Launches headless Chromium for the scan, MCP export and site build tests (about 40 seconds). |
+| `npm test` | Builds with tests and runs unit, scan, server, CLI, MCP, site and skill test files serially with `--test-concurrency=1`. Launches headless Chromium for scan, MCP export and skill tests (about 50 seconds). |
 | `npm run test:e2e` | Builds and runs the Playwright browser tests of the UI, interactions, offline export and GitHub Pages playground (about 25 seconds). |
+| `npm run test:skill` | Runs the bundled agent skill self-test against its small sample page (requires dependencies and Chromium; about 5 seconds). |
 | `npm run smoke` | Builds, boots the built server on an ephemeral port and checks the UI, session API and error responses without launching Chromium. |
 
 Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/server/`, `dist/web/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`), so the Pages site and test builds are not packed.
@@ -178,8 +194,9 @@ src/site/      Static GitHub Pages landing page plus its client-side preview pla
 src/web/       Browser UI: DOM rendering, previews, findings, technical details and export
 src/web/render/     Section renderers grouped into previews, findings and shared parts
 src/web/styles/     Stylesheets, including print rules for the exported report
+skills/linkpreview/ Agent Skill: SKILL.md, local URL/folder wrapper, score guide, example run and sample page
 scripts/       Build, test, E2E and smoke entry points (scripts/lib holds shared helpers)
-tests/         Unit, server, real-scan, site and E2E tests, plus local fixture sites and helpers
+tests/         Unit, server, real-scan, MCP, skill, site and E2E tests, plus local fixture sites and helpers
 .github/       Issue templates, pull request template, CI workflow and GitHub Pages deployment workflow
 ```
 

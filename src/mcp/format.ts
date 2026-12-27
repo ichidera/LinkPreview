@@ -8,6 +8,15 @@ const MAX_LISTED_ORIGINS = 12;
 const MIN_FENCE_LENGTH = 3;
 const BYTES_PER_KB = 1024;
 const BYTES_PER_MB = 1024 * 1024;
+const DEFAULT_SCREENSHOT_NOTE = 'Pixels are omitted here to keep context small; call capture_screenshot to view one.';
+const DEFAULT_BLOCKED_REQUESTS_HINT = 'Re-run with allow_third_party: true to load them.';
+
+export interface FormatScanSummaryOptions {
+  /** Screenshots section note. Defaults to the MCP tool wording. */
+  screenshotNote?: string;
+  /** Sentence appended to the blocked third-party network line. Defaults to the MCP tool wording. */
+  blockedRequestsHint?: string;
+}
 
 /** Collapse whitespace so untrusted page text cannot forge new Markdown blocks inline. */
 function oneLine(value: string): string {
@@ -99,8 +108,10 @@ function formatOrigins(summary: ScanSummary): string {
   return ` (loaded from: ${listed}${origins.length > MAX_LISTED_ORIGINS ? ', …' : ''})`;
 }
 
-export function formatScanSummary(summary: ScanSummary): string {
+export function formatScanSummary(summary: ScanSummary, options: FormatScanSummaryOptions = {}): string {
   const lines: string[] = [];
+  const screenshotNote = options.screenshotNote ?? DEFAULT_SCREENSHOT_NOTE;
+  const blockedRequestsHint = options.blockedRequestsHint ?? DEFAULT_BLOCKED_REQUESTS_HINT;
 
   lines.push(`# LinkPreview scan: ${oneLine(summary.finalUrl)}`, '');
   lines.push(`- Input: ${oneLine(summary.input)}`);
@@ -158,7 +169,7 @@ export function formatScanSummary(summary: ScanSummary): string {
   } else {
     const list = summary.screenshots.map((shot) => `${shot.device}-${shot.colorScheme} ${shot.width}×${shot.height}`).join(', ');
     lines.push(`- Available: ${list}`);
-    lines.push('- Pixels are omitted here to keep context small; call capture_screenshot to view one.');
+    lines.push(`- ${screenshotNote}`);
   }
 
   lines.push('', '## Network');
@@ -166,7 +177,7 @@ export function formatScanSummary(summary: ScanSummary): string {
     lines.push(`- Third-party requests were allowed for this scan${formatOrigins(summary)}.`);
   } else {
     lines.push(
-      `- Third-party requests: blocked by default — ${summary.network.totalBlocked} request(s) from ${summary.network.blockedHosts.length} host(s) blocked${formatHostList(summary)}. Re-run with allow_third_party: true to load them.`,
+      `- Third-party requests: blocked by default — ${summary.network.totalBlocked} request(s) from ${summary.network.blockedHosts.length} host(s) blocked${formatHostList(summary)}. ${blockedRequestsHint}`,
     );
   }
 

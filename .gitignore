@@ -3,6 +3,9 @@ node_modules/
 dist/
 output/*
 !output/linkpreview-skill.zip
+!output/linkpreview-skill-logo-512.png
+!output/screenshots/
+!output/screenshots/**
 coverage/
 test-results/
 playwright-report/

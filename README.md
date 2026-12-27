@@ -175,7 +175,7 @@ node skills/linkpreview/scripts/selftest.mjs
 npm run package:skill
 ```
 
-The CLI serves a built folder only on `127.0.0.1` on an ephemeral port for the duration of that scan; no background server is kept. `--export` writes the same self-contained offline HTML report as the UI (with the visual card previews), and `--allow-third-party` relaxes the network policy for one scan only. The self-test embeds its own sample page, writes it under `os.tmpdir()`, runs `linkpreview scan --json` and removes the temp folder; it reads no other package file. `npm run package:skill` validates and packages `skills/linkpreview/` plus the MIT `LICENSE` (only UTF-8 text files, one `SKILL.md`, no `node_modules`, valid names, scripts under 20 KB) into `output/linkpreview-skill.zip` and prints the file list and size. See [`skills/linkpreview/SKILL.md`](skills/linkpreview/SKILL.md), [`references/scores.md`](skills/linkpreview/references/scores.md) and [`references/example-run.md`](skills/linkpreview/references/example-run.md).
+The CLI serves a built folder only on `127.0.0.1` on an ephemeral port for the duration of that scan; no background server is kept. `--export` writes the same self-contained offline HTML report as the UI (with the visual card previews), and `--allow-third-party` relaxes the network policy for one scan only. The self-test embeds its own sample page, writes it under `os.tmpdir()`, runs `linkpreview scan --json` and removes the temp folder; it reads no other package file. `npm run package:skill` validates and packages `skills/linkpreview/` plus the MIT `LICENSE` (only UTF-8 text files, one `SKILL.md`, no `node_modules`, valid names, scripts under 20 KB) into `output/linkpreview-skill.zip` and prints the file list and size. Committed listing media sits beside it: `output/linkpreview-skill-logo-512.png` (512×512 PNG) and six PoC screenshots under `output/screenshots/`. See [`skills/linkpreview/SKILL.md`](skills/linkpreview/SKILL.md), [`references/scores.md`](skills/linkpreview/references/scores.md) and [`references/example-run.md`](skills/linkpreview/references/example-run.md).
 
 ## Privacy and untrusted pages
 
@@ -204,7 +204,7 @@ The CLI serves a built folder only on `127.0.0.1` on an ephemeral port for the d
 | `npm test` | Builds with tests and runs unit, scan, server, CLI, MCP, site and skill test files serially with `--test-concurrency=1`. Launches headless Chromium for scan, MCP export and skill tests (about 50 seconds). |
 | `npm run test:e2e` | Builds and runs the Playwright browser tests of the UI, interactions, offline export and GitHub Pages playground (about 25 seconds). |
 | `npm run test:skill` | Runs the standalone agent skill self-test with a temporary local `linkpreview` shim on `PATH` (uses the embedded sample page in `os.tmpdir()`, requires built CLI and Chromium; about 5 seconds). |
-| `npm run package:skill` | Validates `skills/linkpreview/` plus MIT `LICENSE` and builds `output/linkpreview-skill.zip`; prints the file list and size. The ZIP is committed in the repository; other files under `output/` are ignored. |
+| `npm run package:skill` | Validates `skills/linkpreview/` plus MIT `LICENSE` and builds `output/linkpreview-skill.zip`; prints the file list and size. The ZIP, 512×512 skill logo and PoC screenshots are committed; other files under `output/` are ignored. |
 | `npm run smoke` | Builds, boots the built server on an ephemeral port and checks the UI, session API and error responses without launching Chromium. |
 
 Tests use their own local fixture websites on `127.0.0.1` and never contact external hosts. Downloaded exports during tests are written under `test-results/`, which is gitignored; the standalone skill self-test is the one exception and writes/removes its sample under `os.tmpdir()`. Installing or packing runs `prepare` (`node scripts/build.mjs`); the npm package ships only `dist/server/`, `dist/web/`, `README.md`, `LICENSE` and `package.json` (configured through `files` in `package.json`), so the Pages site, skill files and test builds are not packed.
@@ -224,12 +224,13 @@ src/web/       Browser UI: DOM rendering, previews, findings, technical details 
 src/web/render/     Section renderers grouped into previews, findings and shared parts
 src/web/styles/     Stylesheets, including print rules for the exported report
 skills/linkpreview/ Agent Skill: SKILL.md, standalone self-test, score guide, example run and sample page assets
+output/        Committed listing deliverables: skill ZIP, 512×512 skill logo and PoC screenshots (other files ignored)
 scripts/       Build, test, E2E, smoke and skill-packaging entry points (scripts/lib holds shared helpers)
 tests/         Unit, server, real-scan, MCP, skill, site and E2E tests, plus local fixture sites and helpers
 .github/       Issue templates, pull request template, CI workflow and GitHub Pages deployment workflow
 ```
 
-Build output (`dist/`, including the Pages site in `dist/pages/`), dependencies (`node_modules/`), test downloads (`test-results/`) and local scratch files are gitignored and never part of the tracked project. The only tracked file under `output/` is the packaged skill archive `output/linkpreview-skill.zip`.
+Build output (`dist/`, including the Pages site in `dist/pages/`), dependencies (`node_modules/`), test downloads (`test-results/`) and local scratch files are gitignored and never part of the tracked project. Tracked deliverables under `output/` are the packaged skill archive `output/linkpreview-skill.zip`, the 512×512 skill logo `output/linkpreview-skill-logo-512.png` and the six PoC screenshots under `output/screenshots/`; any other files under `output/` are gitignored.
 
 ## Contributing
 

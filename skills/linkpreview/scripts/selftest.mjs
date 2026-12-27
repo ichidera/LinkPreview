@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Standalone skill self-test. The sample page is embedded below as strings, written to a
-// temp folder under os.tmpdir(), scanned with the installed `linkpreview scan` CLI, then
-// removed. This script reads no other package file and does not search for a checkout.
+// temp folder under os.tmpdir(), scanned with the bundled LinkPreview scan CLI (or a CLI
+// on PATH), then removed. This script reads no other package file and does not search for a checkout.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
-const INSTALL_HINT = 'Install the LinkPreview CLI first: npm install -g github:ichidera/LinkPreview#v0.1.0';
+const CLI_USAGE_HINT =
+  'Run with the bundled CLI, for example "node scripts/selftest.mjs --cli cli/run.mjs" after the setup steps in SKILL.md, or put the bundled linkpreview CLI on PATH.';
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const IS_WINDOWS = process.platform === 'win32';
 const TEMP_PREFIX = 'linkpreview-skill-';
@@ -91,9 +92,32 @@ function quoteForWindowsShell(value) {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
-function runScanCli(sampleDir) {
+function parseCliTarget(argv) {
+  let entry = process.env.LINKPREVIEW_CLI?.trim() || null;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--cli') {
+      const value = argv[index + 1];
+      if (!value) throw new Error(`--cli needs a path. ${CLI_USAGE_HINT}`);
+      entry = value;
+      index += 1;
+    } else {
+      throw new Error(`Unknown argument "${arg}". ${CLI_USAGE_HINT}`);
+    }
+  }
+  return entry ? { entry: resolve(entry) } : { command: 'linkpreview' };
+}
+
+function runScanCli(sampleDir, cli) {
+  if (cli.entry) {
+    return spawnSync(process.execPath, [cli.entry, 'scan', sampleDir, '--json'], {
+      encoding: 'utf8',
+      maxBuffer: MAX_OUTPUT_BYTES,
+      windowsHide: true,
+    });
+  }
   if (IS_WINDOWS) {
-    // npm installs a .cmd shim on Windows; run it through the command shell and quote the path.
+    // A Windows CLI installed on PATH is a .cmd shim; run it through the command shell and quote the path.
     return spawnSync('linkpreview', ['scan', quoteForWindowsShell(sampleDir), '--json'], {
       encoding: 'utf8',
       maxBuffer: MAX_OUTPUT_BYTES,
@@ -151,24 +175,25 @@ function verifySummary(summary, sampleDir) {
 }
 
 function run() {
+  const cli = parseCliTarget(process.argv.slice(2));
   const sampleDir = mkdtempSync(join(tmpdir(), TEMP_PREFIX));
   try {
     for (const [name, contents] of Object.entries(SAMPLE_FILES)) {
       writeFileSync(join(sampleDir, name), contents, 'utf8');
     }
 
-    const result = runScanCli(sampleDir);
+    const result = runScanCli(sampleDir, cli);
     if (result.error) {
-      throw new Error(`Could not run "linkpreview scan" (${result.error.message}). ${INSTALL_HINT}`);
+      throw new Error(`Could not run the LinkPreview scan CLI (${result.error.message}). ${CLI_USAGE_HINT}`);
     }
     if (result.status !== 0) {
       const detail = (result.stderr || result.stdout || '').trim();
       throw new Error(
-        `"linkpreview scan" exited with status ${result.status}${detail ? `: ${detail}` : ''}. ${INSTALL_HINT}`,
+        `LinkPreview scan CLI exited with status ${result.status}${detail ? `: ${detail}` : ''}. ${CLI_USAGE_HINT}`,
       );
     }
     if (result.stderr !== '') {
-      throw new Error(`Expected empty stderr from "linkpreview scan --json", got: ${result.stderr.trim()}`);
+      throw new Error(`Expected empty stderr from "scan --json", got: ${result.stderr.trim()}`);
     }
 
     let summary;
@@ -176,7 +201,7 @@ function run() {
       summary = JSON.parse(result.stdout);
     } catch (error) {
       throw new Error(
-        `Could not parse JSON from "linkpreview scan --json" (${error instanceof Error ? error.message : String(error)}).`,
+        `Could not parse JSON from the LinkPreview scan CLI (${error instanceof Error ? error.message : String(error)}).`,
       );
     }
     verifySummary(summary, sampleDir);
@@ -184,7 +209,7 @@ function run() {
     const scoreLine = summary.scores.map((score) => `${score.category} ${score.score}/100 (${score.grade})`).join(', ');
     return `LinkPreview skill self-test passed: standalone sample page scanned locally with ${summary.issues.length} findings (${scoreLine}).`;
   } finally {
-    rmSync(sampleDir, { recursive: true, force: true });
+    rmSync(sampleDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 

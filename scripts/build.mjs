@@ -59,6 +59,13 @@ mkdirSync(webOut, { recursive: true });
 cpSync(join(webSrc, 'index.html'), join(webOut, 'index.html'));
 cpSync(join(webSrc, 'styles'), join(webOut, 'styles'), { recursive: true });
 
+// Keep the skill's bundled CLI source and compiled modules in step with this build.
+const syncSkillCli = spawnSync(process.execPath, [join(root, 'scripts', 'sync-skill-cli.mjs')], {
+  cwd: root,
+  stdio: 'inherit',
+});
+if (syncSkillCli.status !== 0) process.exit(syncSkillCli.status ?? 1);
+
 buildSite();
 
 if (process.env.LINKPREVIEW_BUILD_TESTS === '1') {

@@ -17,6 +17,16 @@ const MAX_SCRIPT_BYTES = 20 * 1024;
 const MAX_CHARACTERS = 6_000_000;
 const NAME_SEGMENT = /^[A-Za-z0-9._ -]+$/;
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
+const PINNED_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const REQUIRED_CLI_FILES = [
+  'cli/package.json',
+  'cli/package-lock.json',
+  'cli/run.mjs',
+  'cli/src/server/scan-command.ts',
+  'cli/src/server/scan-args.ts',
+  'cli/dist/server/scan-command.js',
+  'cli/dist/server/scan-args.js',
+];
 
 function toPosix(path) {
   return path.split(sep).join('/');
@@ -91,6 +101,54 @@ function validateEntries(entries) {
   if (!license) throw new Error('MIT LICENSE is missing from the package');
   const licenseText = license.data.toString('utf8');
   if (!licenseText.includes('MIT License')) throw new Error('LICENSE does not look like the MIT License');
+  validateBundledCli(entries);
+}
+
+function validateBundledCli(entries) {
+  const byName = new Map(entries.map((entry) => [entry.name, entry]));
+  for (const required of REQUIRED_CLI_FILES) {
+    if (!byName.has(required)) throw new Error(`Bundled CLI file is missing from the package: ${required}`);
+  }
+  const packageText = byName.get('cli/package.json').data.toString('utf8');
+  const lockText = byName.get('cli/package-lock.json').data.toString('utf8');
+  if (/\bgithub:/i.test(packageText) || /\bgithub:/i.test(lockText)) {
+    throw new Error('Bundled CLI dependencies must not use GitHub install specifiers');
+  }
+
+  let cliPackage;
+  let cliLock;
+  try {
+    cliPackage = JSON.parse(packageText);
+    cliLock = JSON.parse(lockText);
+  } catch (error) {
+    throw new Error(`Invalid CLI package metadata: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const dependencies = cliPackage.dependencies ?? {};
+  const names = Object.keys(dependencies);
+  if (names.length === 0) throw new Error('Bundled CLI package.json must declare its pinned dependencies');
+  const rootLockDeps = cliLock.packages?.['']?.dependencies ?? {};
+  for (const name of names) {
+    const version = dependencies[name];
+    if (typeof version !== 'string' || !PINNED_VERSION.test(version)) {
+      throw new Error(`CLI dependency "${name}" must be pinned to an exact version, found: ${String(version)}`);
+    }
+    if (rootLockDeps[name] !== version) {
+      throw new Error(`CLI package-lock.json root dependency "${name}" does not match package.json`);
+    }
+    const locked = cliLock.packages?.[`node_modules/${name}`];
+    if (!locked || locked.version !== version) {
+      throw new Error(`CLI package-lock.json must pin "${name}" to ${version}`);
+    }
+    if (typeof locked.resolved !== 'string' || !locked.resolved.startsWith('https://') || /\bgithub:/i.test(locked.resolved)) {
+      throw new Error(`CLI dependency "${name}" must resolve from the npm registry`);
+    }
+    if (typeof locked.integrity !== 'string' || !locked.integrity.startsWith('sha512-')) {
+      throw new Error(`CLI dependency "${name}" is missing a pinned integrity hash`);
+    }
+  }
+  if (Object.keys(rootLockDeps).some((name) => !names.includes(name))) {
+    throw new Error('CLI package-lock.json declares dependencies missing from package.json');
+  }
 }
 
 const files = collectFiles(SKILL_DIR);

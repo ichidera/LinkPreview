@@ -1,0 +1,17 @@
+{
+  "name": "linkpreview-skill-cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bundled scan CLI source for the LinkPreview agent skill.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "linkpreview": "run.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}

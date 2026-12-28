@@ -1,10 +1,44 @@
-# LinkPreview
+# <img src="output/linkpreview-skill-logo-512.png" alt="LinkPreview logo" width="64" height="64" align="absmiddle" /> LinkPreview
 
 LinkPreview is a local-only link preview and page inspector. Paste a URL and it opens the page in a bundled headless Chromium on your machine, then builds one report showing how the link should look in browsers, on phones, in search results and in social apps — alongside metadata, SEO, icon/PWA, accessibility and performance checks with separate scores.
 
 Nothing leaves your machine: no external APIs, CDNs, remote fonts, analytics or telemetry. The same engine also runs from the command line (`linkpreview scan <url-or-built-folder>`) and on demand as an MCP server (`linkpreview mcp`) for any web project you are building with a coding agent.
 
 Website: <https://ichidera.github.io/LinkPreview/> · Repository: <https://github.com/ichidera/LinkPreview> · Maintained by [ichidera](https://github.com/ichidera)
+
+## Screenshots
+
+<p align="center">
+  <img src="output/screenshots/02-report-overview.png" alt="LinkPreview report overview showing four scores and section navigation" width="100%" />
+</p>
+<p align="center"><sub><b>Report overview</b> — four local heuristic scores, section tabs and one-click offline export.</sub></p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="output/screenshots/03-browser-previews.png" alt="Light and dark browser previews with tab titles, address bars and theme colors" width="100%" />
+      <br />
+      <sub><b>Browser previews</b> — tabs, address bars and theme colors in light and dark mode.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="output/screenshots/04-social-previews.png" alt="WhatsApp and Facebook social share card previews with their source metadata" width="100%" />
+      <br />
+      <sub><b>Social cards</b> — how the link looks when shared, with the tag behind every value.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="output/screenshots/05-screenshot-gallery.png" alt="Desktop light and dark viewport captures of the scanned site" width="100%" />
+      <br />
+      <sub><b>Viewport captures</b> — desktop, tablet and phone views in light and dark mode.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="output/screenshots/06-issues-and-fixes.png" alt="Issues and fixes list with suggested fixes and copy buttons" width="100%" />
+      <br />
+      <sub><b>Issues &amp; fixes</b> — plain-language findings with copyable suggested fixes.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Requirements
 
